@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Narrative Status App</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        select,
+        button {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Narrative Status Update</h2>
+
+    <div>
+        <select id="project"></select>
+        <select id="batch"></select>
+        <select id="author"></select>
+        <button onclick="loadPatients()">Search</button>
+    </div>
+
+    <hr>
+
+    <div id="results"></div>
+
+    <script>
+
+        const API_URL = "https://script.google.com/macros/s/AKfycby4kbuSlRclnbhHOSBYvEil_9s4blKPZYwuEexZgSbdHt55HQGqSFYie3yKcE5s40hA/exec"; // paste /exec URL here
+
+        // Load dropdowns
+        window.onload = function () {
+            fetch(API_URL + "?action=getFilters")
+                .then(res => res.json())
+                .then(data => {
+                    populate("project", data.projects);
+                    populate("batch", data.batches);
+                    populate("author", data.authors);
+                });
+        }
+
+        function populate(id, values) {
+            const select = document.getElementById(id);
+            select.innerHTML = "<option value=''>Select</option>";
+            values.forEach(v => {
+                select.innerHTML += `<option value="${v}">${v}</option>`;
+            });
+        }
+
+        function loadPatients() {
+            const project = document.getElementById("project").value;
+            const batch = document.getElementById("batch").value;
+            const author = document.getElementById("author").value;
+
+            fetch(`${API_URL}?action=getFilteredPatients&project=${project}&batch=${batch}&author=${author}`)
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById("results");
+                    container.innerHTML = "";
+
+                    if (data.length === 0) {
+                        container.innerHTML = "<p>No records found</p>";
+                        return;
+                    }
+
+                    data.forEach(item => {
+                        container.innerHTML += `
+            <div class="card">
+                <b>Patient ID:</b> ${item.patientId}<br><br>
+                <select id="status_${item.row}">
+                    <option value="">Select Status</option>
+                    <option>Ongoing</option>
+                    <option>Yet to start</option>
+                    <option>Completed & Placed</option>
+                </select>
+                <button onclick="updateStatus(${item.row})">Submit</button>
+            </div>`;
+                    });
+                });
+        }
+
+        function updateStatus(row) {
+            const status = document.getElementById("status_" + row).value;
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: `action=updateStatus&row=${row}&status=${status}`
+            })
+                .then(res => res.json())
+                .then(() => {
+                    alert("Status Updated Successfully ✅");
+                    loadPatients();
+                });
+        }
+
+    </script>
+
+</body>
+
+</html>
